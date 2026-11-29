@@ -79,6 +79,11 @@ function gsa_efast_frequencies(samples, num_harmonics, num_params)
 
     n_comp = num_params - 1
     if n_comp == 1
+        omega[1] >= 2 || throw(
+            ArgumentError(
+                "eFAST requires a primary frequency of at least 2 for two parameters. Increase samples or reduce num_harmonics."
+            )
+        )
         omega[2] = 1          # single complementary param → assign frequency 1
     elseif m >= n_comp
         omega[2:end] .= floor.(Int, range(1, stop = m, length = n_comp))

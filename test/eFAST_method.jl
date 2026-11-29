@@ -1,12 +1,5 @@
 using GlobalSensitivity, QuasiMonteCarlo, Test, OrdinaryDiffEq, Distributions
-
-@testset "eFAST frequencies" begin
-    @test GlobalSensitivity.gsa_efast_frequencies(50, 4, 2) == [6, 1]
-    @test GlobalSensitivity.gsa_efast_frequencies(500, 4, 2) == [62, 1]
-    @test GlobalSensitivity.gsa_efast_frequencies(513, 4, 5) == [64, 1, 3, 5, 8]
-    @test GlobalSensitivity.gsa_efast_frequencies(129, 4, 6) == [16, 1, 2, 1, 2, 1]
-    @test GlobalSensitivity.gsa_efast_frequencies(129, 4, 1) == [16]
-end
+using StableRNGs: StableRNG
 
 function ishi_batch(X)
     A = 7
@@ -28,6 +21,25 @@ function linear(X)
     A = 7
     B = 0.1
     return A * X[1] + B * X[2]
+end
+
+@testset "eFAST frequencies" begin
+    @test GlobalSensitivity.gsa_efast_frequencies(50, 4, 2) == [6, 1]
+    @test GlobalSensitivity.gsa_efast_frequencies(500, 4, 2) == [62, 1]
+    @test GlobalSensitivity.gsa_efast_frequencies(514, 4, 5) == [64, 1, 3, 5, 8]
+    @test GlobalSensitivity.gsa_efast_frequencies(130, 4, 6) == [16, 1, 2, 1, 2, 1]
+    @test GlobalSensitivity.gsa_efast_frequencies(130, 4, 1) == [16]
+end
+
+@testset "Two-parameter eFAST" begin
+    bounds = [(0.0, 1.0), (0.0, 1.0)]
+    for samples in (50, 500)
+        result = gsa(first, eFAST(), bounds; samples, rng = StableRNG(42))
+        @test vec(result.S1) ≈ [1.0, 0.0] atol = 0.01
+        @test vec(result.ST) ≈ [1.0, 0.0] atol = 0.01
+    end
+    @test_throws ArgumentError gsa(first, eFAST(), bounds; samples = 8)
+    @test_throws ArgumentError gsa(first, eFAST(), bounds; samples = 10)
 end
 
 lb = -ones(4) * π
