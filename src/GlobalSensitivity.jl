@@ -1,9 +1,34 @@
+"""
+    GlobalSensitivity
+
+Global sensitivity analysis methods for quantifying how model inputs contribute to
+output uncertainty.
+
+Use [`gsa`](@ref) with method objects such as [`Sobol`](@ref), [`Morris`](@ref),
+or [`RegressionGSA`](@ref) to estimate sensitivity indices from model evaluations
+or precomputed design matrices.
+"""
 module GlobalSensitivity
 
-using Statistics, RecursiveArrayTools, LinearAlgebra, Random
-using QuasiMonteCarlo, ForwardDiff, KernelDensity, Trapz
-using FFTW, Distributions, StatsBase
-using Copulas, Combinatorics
+import AbstractFFTs: rfft
+import ADTypes: AutoForwardDiff
+import Combinatorics: permutations
+import Copulas
+import Copulas: GaussianCopula, IndependentCopula, SklarDist, condition
+import Distributions: Distribution, MvNormal, Normal, Uniform, UnivariateDistribution, cdf, pdf
+import DifferentiationInterface
+import FFTW: dct
+import ForwardDiff
+import KernelDensity: kde
+import LinearAlgebra: Symmetric, diag, dot, pinv
+import QuasiMonteCarlo
+import QuasiMonteCarlo: generate_design_matrices, sample
+import Random
+import Random: AbstractRNG, rand!, randperm, shuffle!
+import RecursiveArrayTools
+import Statistics: cov, mean, quantile, std, var
+import StatsBase: competerank
+import Trapz: trapz
 using ComplexityMeasures: entropy, ValueHistogram, StateSpaceSet
 
 abstract type GSAMethod end
@@ -24,14 +49,22 @@ include("mutual_information_sensitivity.jl")
 """
     gsa(f, method::GSAMethod, param_range; samples, batch=false)
 
-where:
+Perform global sensitivity analysis for a model or precomputed design matrices.
 
-- `y=f(x)` is a function that takes in a single vector and spits out a single vector or scalar.
-  If `batch=true`, then `f` takes in a matrix where each row is a set of parameters,
-  and returns a matrix where each row is the output for the corresponding row of parameters.
-- `method` is one of the available GSA methods.
-- `param_range` is a vector of tuples for the upper and lower bound for the given parameter `i`.
-- `samples` is a required keyword argument for the number of samples of parameters for the design matrix. Note that this is not relevant for [Fractional Factorial Method](@ref) and [Morris Method](@ref).
+# Arguments
+
+  - `f`: model function that accepts one parameter vector and returns a scalar or vector.
+  - `method::GSAMethod`: global sensitivity analysis method.
+  - `param_range`: lower and upper bounds for each parameter.
+
+# Keywords
+
+  - `samples`: required number of design-matrix samples, except for the fractional
+    factorial and Morris methods.
+  - `batch`: when `true`, `f` accepts parameter sets as matrix rows and returns one
+    output row per input row.
+
+# Alternative Interfaces
 
 Additionally,
 
@@ -56,6 +89,15 @@ effects = gsa(f, method, A, B; batch=false)
 where `A` and `B` are design matrices, with each row being a set of parameters. Note that `generate_design_matrices`
 from [QuasiMonteCarlo.jl](https://docs.sciml.ai/QuasiMonteCarlo/stable/) can be used to generate the design
 matrices.
+
+# Example
+
+```julia
+julia> f(x) = x[1] + 2x[2]
+
+julia> length(gsa(f, Sobol(), [[-1.0, 1.0], [-1.0, 1.0]]; samples = 256).S1)
+2
+```
 """
 function gsa(f, method::GSAMethod, param_range; samples, batch = false) end
 

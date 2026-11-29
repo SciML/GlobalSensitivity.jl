@@ -3,6 +3,7 @@ using GlobalSensitivity
 using QuasiMonteCarlo
 using Distributions
 using LinearAlgebra
+using StableRNGs
 
 # Test functions
 function ishi(X)
@@ -67,10 +68,13 @@ end
             res = gsa(
                 ishi,
                 Morris(num_trajectory = 5, len_design_mat = 4),
-                p_range
+                p_range;
+                rng = StableRNG(652)
             )
             @test res.means isa Matrix
             @test size(res.means, 2) == 3
+            @test length(res.elementary_effects) == 3
+            @test isempty(res.elementary_effects[1])
         end
 
         @testset "eFAST method" begin
@@ -120,6 +124,16 @@ end
         res = gsa(f_linear, DGSM(), dist, samples = 200)
         @test res.a isa Vector
         @test length(res.a) == 3
+
+        f_quadratic(x) = x[1]^2 + x[1] * x[2] + x[2]^2
+        crossed = gsa(
+            f_quadratic,
+            DGSM(crossed = true),
+            [Uniform(-1, 1), Uniform(-1, 1)],
+            samples = 200
+        )
+        @test size(crossed.crossed) == (2, 2)
+        @test all(isfinite, crossed.crossed)
     end
 
     @testset "Direct X,Y interface" begin

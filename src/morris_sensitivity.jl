@@ -1,13 +1,17 @@
-@doc raw"""
+"""
 
     Morris(; p_steps::Array{Int, 1} = Int[], relative_scale::Bool = false,
                 num_trajectory::Int = 10,
                 total_num_trajectory::Int = 5 * num_trajectory, len_design_mat::Int = 10)
 
-- `p_steps`: Vector of ``\Delta`` for the step sizes in each direction. Required.
-- `relative_scale`: The elementary effects are calculated with the assumption that the parameters lie in the range [0,1] but as this is not always the case scaling is used to get more informative, scaled effects. Defaults to false.
-- `total_num_trajectory`, `num_trajectory`: The total number of design matrices that are generated, out of which num_trajectory matrices with the highest spread are used in calculation.
-- `len_design_mat`: The size of a design matrix.
+# Keywords
+
+- `p_steps::Vector{Int} = Int[]`: step sizes ``\\Delta`` in each direction.
+- `relative_scale::Bool = false`: scale elementary effects for parameter ranges other than
+  `[0, 1]`.
+- `num_trajectory::Int = 10`: number of trajectories retained for the estimate.
+- `total_num_trajectory::Int = 5 * num_trajectory`: number of candidate trajectories.
+- `len_design_mat::Int = 10`: number of points in each design matrix.
 
 ## Method Details
 
@@ -19,7 +23,7 @@ which are calculated by measuring the perturbation in the output of the
 model on changing one parameter.
 
 ```math
-EE_i = \frac{f(x_1,x_2,..x_i+ \Delta,..x_k) - y}{\Delta}
+EE_i = \\frac{f(x_1,x_2,..x_i+ \\Delta,..x_k) - y}{\\Delta}
 ```
 
 These are evaluated at various points in the input chosen such that a wide
@@ -204,16 +208,15 @@ function gsa(
                     elem_effect = y1 isa Number ? effect : mean(effect, dims = 2)
                 end
             end
-            if length(effects) >= change_index && change_index > 0
-                push!(effects[change_index], elem_effect)
-            elseif change_index > 0
-                while (length(effects) < change_index - 1)
-                    push!(effects, typeof(elem_effect)[])
+            if change_index > 0
+                if isempty(effects)
+                    effects = [typeof(elem_effect)[] for _ in eachindex(p_range)]
                 end
-                push!(effects, [elem_effect])
+                push!(effects[change_index], elem_effect)
             end
         end
     end
+    effect_prototype = first(Iterators.flatten(effects))
     means = eltype(effects[1])[]
     means_star = eltype(effects[1])[]
     variances = eltype(effects[1])[]
@@ -223,9 +226,9 @@ function gsa(
             push!(means_star, mean(x -> abs.(x), k))
             push!(variances, var(k))
         else
-            push!(means, zero(effects[1][1]))
-            push!(means_star, zero(effects[1][1]))
-            push!(variances, zero(effects[1][1]))
+            push!(means, zero(effect_prototype))
+            push!(means_star, zero(effect_prototype))
+            push!(variances, zero(effect_prototype))
         end
     end
     if desol

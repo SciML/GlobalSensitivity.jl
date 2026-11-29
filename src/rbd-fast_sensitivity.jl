@@ -2,7 +2,10 @@
 
     RBDFAST(; num_harmonics = 6)
 
-- `num_harmonics`: Number of harmonics to consider during power spectral density analysis.
+# Keywords
+
+- `num_harmonics::Int = 6`: number of harmonics used in the power-spectral-density
+  analysis.
 
 ## Method Details
 
@@ -61,8 +64,6 @@ and
     "Random Balance Designs for the Estimation of First Order Global Sensitivity Indices",
     Reliability Engineering and System Safety, 91:6, 717-727
 """
-
-using FFTW, Random, Statistics, StatsBase, Distributions
 
 function gsa(
         f, method::RBDFAST; num_params, samples,
