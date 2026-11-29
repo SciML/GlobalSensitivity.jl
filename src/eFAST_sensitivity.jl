@@ -72,6 +72,22 @@ struct eFASTResult{T1}
     ST::T1
 end
 
+function gsa_efast_frequencies(samples, num_harmonics, num_params)
+    omega = Vector{Int}(undef, num_params)
+    omega[1] = (samples - 1) ÷ (2 * num_harmonics)
+    m = omega[1] ÷ (2 * num_harmonics)
+
+    n_comp = num_params - 1
+    if n_comp == 1
+        omega[2] = 1          # single complementary param → assign frequency 1
+    elseif m >= n_comp
+        omega[2:end] .= floor.(Int, range(1, stop = m, length = n_comp))
+    else
+        omega[2:end] .= (0:(n_comp - 1)) .% m .+ 1
+    end
+    return omega
+end
+
 function gsa(
         f, method::eFAST, p_range::AbstractVector; samples::Int, batch = false,
         distributed::Val{SHARED_ARRAY} = Val(false),
@@ -79,8 +95,6 @@ function gsa(
     ) where {SHARED_ARRAY}
     (; num_harmonics) = method
     num_params = length(p_range)
-    omega = [(samples - 1) ÷ (2 * num_harmonics)]
-    m = omega[1] ÷ (2 * num_harmonics)
 
     if !(eltype(p_range) <: Distribution)
         dists = [Uniform(p_range[j][1], p_range[j][2]) for j in eachindex(p_range)]
@@ -88,15 +102,7 @@ function gsa(
         dists = p_range
     end
 
-    n_comp = num_params - 1
-    if n_comp == 1
-        append!(omega, [1])          # single complementary param → assign frequency 1
-    elseif m >= n_comp
-        append!(omega, floor.(Int, collect(range(1, stop = m, length = n_comp))))
-    else
-        append!(omega, collect(range(0, stop = n_comp - 1)) .% m .+ 1)
-    end
-
+    omega = gsa_efast_frequencies(samples, num_harmonics, num_params)
     omega_temp = similar(omega)
     s = (2 / samples) * (0:(samples - 1))
     if SHARED_ARRAY

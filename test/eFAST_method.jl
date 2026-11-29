@@ -1,5 +1,13 @@
 using GlobalSensitivity, QuasiMonteCarlo, Test, OrdinaryDiffEq, Distributions
 
+@testset "eFAST frequencies" begin
+    @test GlobalSensitivity.gsa_efast_frequencies(50, 4, 2) == [6, 1]
+    @test GlobalSensitivity.gsa_efast_frequencies(500, 4, 2) == [62, 1]
+    @test GlobalSensitivity.gsa_efast_frequencies(513, 4, 5) == [64, 1, 3, 5, 8]
+    @test GlobalSensitivity.gsa_efast_frequencies(129, 4, 6) == [16, 1, 2, 1, 2, 1]
+    @test GlobalSensitivity.gsa_efast_frequencies(129, 4, 1) == [16]
+end
+
 function ishi_batch(X)
     A = 7
     B = 0.1
