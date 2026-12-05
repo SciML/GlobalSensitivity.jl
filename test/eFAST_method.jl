@@ -23,6 +23,50 @@ function linear(X)
     return A * X[1] + B * X[2]
 end
 
+@testset "eFAST frequencies" begin
+    @test GlobalSensitivity.gsa_efast_frequencies(65, 4, 2) == [8, 1]
+    @test GlobalSensitivity.gsa_efast_frequencies(500, 4, 2) == [62, 1]
+    @test GlobalSensitivity.gsa_efast_frequencies(514, 4, 5) == [64, 1, 3, 5, 8]
+    @test GlobalSensitivity.gsa_efast_frequencies(130, 4, 6) == [16, 1, 2, 1, 2, 1]
+    @test GlobalSensitivity.gsa_efast_frequencies(130, 4, 1) == [16]
+end
+
+fourth_harmonic(x) = cospi(4 * x[1])
+
+@testset "Two-parameter eFAST" begin
+    bounds = [(0.0, 1.0), (0.0, 1.0)]
+    for samples in (66, 500)
+        result = gsa(first, eFAST(), bounds; samples, rng = StableRNG(42))
+        @test vec(result.S1) ≈ [1.0, 0.0] atol = 0.01
+        @test vec(result.ST) ≈ [1.0, 0.0] atol = 0.01
+
+        result = gsa(fourth_harmonic, eFAST(), bounds; samples, rng = StableRNG(42))
+        @test vec(result.S1) ≈ [1.0, 0.0] atol = 1.0e-12
+        @test vec(result.ST) ≈ [1.0, 0.0] atol = 1.0e-12
+    end
+end
+
+@testset "eFAST last positive FFT bin" begin
+    bounds = [(0.0, 1.0), (0.0, 1.0)]
+    result = gsa(fourth_harmonic, eFAST(), bounds; samples = 129, rng = StableRNG(42))
+    @test vec(result.S1) ≈ [1.0, 0.0] atol = 1.0e-12
+    @test vec(result.ST) ≈ [1.0, 0.0] atol = 1.0e-12
+
+    result = gsa(
+        X -> cospi.(4 .* X), eFAST(), bounds; samples = 129, batch = true,
+        rng = StableRNG(42)
+    )
+    @test result.S1 ≈ [1.0 0.0; 0.0 1.0] atol = 1.0e-12
+    @test result.ST ≈ [1.0 0.0; 0.0 1.0] atol = 1.0e-12
+end
+
+@testset "Two-parameter eFAST minimum samples" begin
+    bounds = [(0.0, 1.0), (0.0, 1.0)]
+    for samples in (8, 10, 18, 50, 64)
+        @test_throws ArgumentError gsa(fourth_harmonic, eFAST(), bounds; samples)
+    end
+end
+
 lb = -ones(4) * π
 ub = ones(4) * π
 

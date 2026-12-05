@@ -16,6 +16,8 @@ x_{i}(s) = G_{i}(sin ω_{i}s), ∀ i=1,2 ,..., N
 ```
 where s is a scalar variable varying over the range ``-∞ < s < +∞``, ``G_{i}`` are transformation functions
 and ``{ω_{i}}, ∀ i=1,2,...,N`` is a set of different (angular) frequencies, to be properly selected, associated with each factor for all ``N`` (`samples`) number of parameter sets.
+With two parameters, `samples` must be at least `4 * num_harmonics^2 + 1` so that the harmonics of the
+complementary parameter do not exceed half the primary frequency (65 samples for the default `num_harmonics = 4`).
 For more details, on the transformation used and other implementation details you can go through [ A. Saltelli et al.](https://dx.doi.org/10.1080/00401706.1999.10485594).
 
 ## API
@@ -74,6 +76,27 @@ struct eFASTResult{T1}
     ST::T1
 end
 
+function gsa_efast_frequencies(samples, num_harmonics, num_params)
+    omega = Vector{Int}(undef, num_params)
+    omega[1] = (samples - 1) ÷ (2 * num_harmonics)
+    m = omega[1] ÷ (2 * num_harmonics)
+
+    n_comp = num_params - 1
+    if n_comp == 1
+        m >= 1 || throw(
+            ArgumentError(
+                "eFAST with two parameters and num_harmonics = $num_harmonics requires at least $(4 * num_harmonics^2 + 1) samples, got $samples. Increase samples or reduce num_harmonics."
+            )
+        )
+        omega[2] = 1          # single complementary param → assign frequency 1
+    elseif m >= n_comp
+        omega[2:end] .= floor.(Int, range(1, stop = m, length = n_comp))
+    else
+        omega[2:end] .= (0:(n_comp - 1)) .% m .+ 1
+    end
+    return omega
+end
+
 function gsa(
         f, method::eFAST, p_range::AbstractVector; samples::Int, batch = false,
         distributed::Val{SHARED_ARRAY} = Val(false),
@@ -81,8 +104,6 @@ function gsa(
     ) where {SHARED_ARRAY}
     (; num_harmonics) = method
     num_params = length(p_range)
-    omega = [(samples - 1) ÷ (2 * num_harmonics)]
-    m = omega[1] ÷ (2 * num_harmonics)
 
     if !(eltype(p_range) <: Distribution)
         dists = [Uniform(p_range[j][1], p_range[j][2]) for j in eachindex(p_range)]
@@ -90,12 +111,7 @@ function gsa(
         dists = p_range
     end
 
-    if m >= num_params - 1
-        append!(omega, floor.(Int, collect(range(1, stop = m, length = num_params - 1))))
-    else
-        append!(omega, collect(range(0, stop = num_params - 2)) .% m .+ 1)
-    end
-
+    omega = gsa_efast_frequencies(samples, num_harmonics, num_params)
     omega_temp = similar(omega)
     s = (2 / samples) * (0:(samples - 1))
     if SHARED_ARRAY
@@ -173,17 +189,19 @@ function gsa_efast_all_y_analysis(
     ) where {multioutput}
     (; num_harmonics) = method
     FT = float(eltype(all_y))
+    # For odd `samples`, the highest harmonic can land on the last positive FFT bin.
+    last_harmonic = max(samples ÷ 2 - 1, num_harmonics * omega[1])
     if multioutput
         first_order = Vector{Vector{FT}}(undef, num_params)
         total_order = Vector{Vector{FT}}(undef, num_params)
         nout = size(all_y, 1)
         ft = rfft(reshape(all_y, nout, samples, num_params), 2)
-        buf = Vector{FT}(undef, (samples ÷ 2) - 1)
+        buf = Vector{FT}(undef, last_harmonic)
         for (i, fti) in enumerate(eachslice(ft; dims = 3))
             first_order_i = first_order[i] = Vector{FT}(undef, nout)
             total_order_i = total_order[i] = Vector{FT}(undef, nout)
             for (j, row) in enumerate(eachrow(fti))
-                map!(abs2, buf, @view(row[2:(samples ÷ 2)]))
+                map!(abs2, buf, @view(row[2:(last_harmonic + 1)]))
                 z = sum(buf)
                 first_order_i[j] = sum(@view(buf[(1:num_harmonics) * Int(omega[1])])) / z
                 total_order_i[j] = 1 - sum(@view(buf[1:(omega[1] ÷ 2)])) / z
@@ -193,9 +211,9 @@ function gsa_efast_all_y_analysis(
         first_order = Vector{FT}(undef, num_params)
         total_order = Vector{FT}(undef, num_params)
         ft = rfft(reshape(all_y, samples, num_params), 1)
-        buf = Vector{FT}(undef, (samples ÷ 2) - 1)
+        buf = Vector{FT}(undef, last_harmonic)
         for (i, fti) in enumerate(eachcol(ft))
-            map!(abs2, buf, @view(fti[2:(samples ÷ 2)]))
+            map!(abs2, buf, @view(fti[2:(last_harmonic + 1)]))
             z = sum(buf)
             first_order[i] = sum(@view(buf[(1:num_harmonics) * Int(omega[1])])) / z
             total_order[i] = 1 - sum(@view(buf[1:(omega[1] ÷ 2)])) / z
