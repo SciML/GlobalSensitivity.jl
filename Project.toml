@@ -1,6 +1,6 @@
 name = "GlobalSensitivity"
 uuid = "af5da776-676b-467e-8baf-acd8249e4f0f"
-version = "2.13.1"
+version = "2.14.0"
 authors = ["Vaibhavdixit02 <vaibhavyashdixit@gmail.com>"]
 
 [deps]
@@ -37,7 +37,7 @@ KernelDensity = "0.6.4"
 LinearAlgebra = "1.10"
 OrdinaryDiffEq = "7"
 PrecompileTools = "1.2.1"
-QuasiMonteCarlo = "0.4.3"
+QuasiMonteCarlo = "0.4.3, 0.5"
 Random = "1.10"
 RecursiveArrayTools = "4"
 SafeTestsets = "0.1"
