@@ -11,20 +11,20 @@ julia&gt; length(gsa(f, Sobol(), [[-1.0, 1.0], [-1.0, 1.0]]; samples = 256).S1)
   number={76},
   pages={4561},
   year={2022}
-}</code></pre><h2 id="Reproducibility"><a class="docs-heading-anchor" href="#Reproducibility">Reproducibility</a><a id="Reproducibility-1"></a><a class="docs-heading-anchor-permalink" href="#Reproducibility" title="Permalink"></a></h2><details><summary>The documentation of this SciML package was built using these direct dependencies,</summary><pre class="documenter-example-output"><code class="nohighlight hljs ansi"><span class="sgr32"><span class="sgr1">Status</span></span> `~/_work/GlobalSensitivity.jl/GlobalSensitivity.jl/docs/Project.toml`
+}</code></pre><h2 id="Reproducibility"><a class="docs-heading-anchor" href="#Reproducibility">Reproducibility</a><a id="Reproducibility-1"></a><a class="docs-heading-anchor-permalink" href="#Reproducibility" title="Permalink"></a></h2><details><summary>The documentation of this SciML package was built using these direct dependencies,</summary><pre class="documenter-example-output"><code class="nohighlight hljs ansi"><span class="sgr32"><span class="sgr1">Status</span></span> `~/work/GlobalSensitivity.jl/GlobalSensitivity.jl/docs/Project.toml`
   <span class="sgr90">[13f3f980] </span>CairoMakie v0.15.17
   <span class="sgr90">[ae264745] </span>Copulas v1.0.1
   <span class="sgr90">[31c24e10] </span>Distributions v0.25.136
   <span class="sgr90">[e30172f5] </span>Documenter v1.20.0
   <span class="sgr90">[587475ba] </span>Flux v0.16.16
-  <span class="sgr90">[af5da776] </span>GlobalSensitivity v2.14.0 `~/_work/GlobalSensitivity.jl/GlobalSensitivity.jl`
+  <span class="sgr90">[af5da776] </span>GlobalSensitivity v2.14.0 `~/work/GlobalSensitivity.jl/GlobalSensitivity.jl`
   <span class="sgr90">[7f7a1694] </span>Optimization v5.9.1
   <span class="sgr90">[42dfb2eb] </span>OptimizationOptimisers v0.3.28
   <span class="sgr90">[1dea7af3] </span>OrdinaryDiffEq v7.8.2
   <span class="sgr90">[91a5bcdd] </span>Plots v1.41.11
   <span class="sgr90">[8a4e6c94] </span>QuasiMonteCarlo v0.5.1
   <span class="sgr90">[0bca4576] </span>SciMLBase v3.61.1
-  <span class="sgr90">[1ed8b502] </span>SciMLSensitivity v7.119.15
+  <span class="sgr90">[1ed8b502] </span>SciMLSensitivity v7.119.16
   <span class="sgr90">[860ef19b] </span>StableRNGs v1.1.0
   <span class="sgr90">[10745b16] </span>Statistics v1.11.5</code></pre></details><details><summary>and using this machine and Julia version.</summary><pre class="documenter-example-output"><code class="nohighlight hljs ansi">Julia Version 1.13.5
 Commit f7631d18750 (2026-12-10 07:42 UTC)
@@ -32,16 +32,13 @@ Build Info:
   Official https://julialang.org release
 Platform Info:
   OS: Linux (x86_64-linux-gnu)
-  CPU: 40 × Intel(R) Xeon(R) Silver 4114 CPU @ 2.20GHz
+  CPU: 4 × AMD EPYC 9V74 80-Core Processor
   WORD_SIZE: 64
-  LLVM: libLLVM-20.1.8 (ORCJIT, skylake-avx512)
+  LLVM: libLLVM-20.1.8 (ORCJIT, znver4)
   GC: Built with stock GC
 Threads: 1 default, 1 interactive, 1 GC (on 4 virtual cores)
 Environment:
-  JULIA_CPU_THREADS = 4
-  JULIA_NUM_PRECOMPILE_TASKS = 4
-  JULIA_PKG_SERVER = http://pkg-cache.pkg-cache.svc.cluster.local
-  JULIA_DEBUG = Documenter</code></pre></details><details><summary>A more complete overview of all dependencies and their versions is also provided.</summary><pre class="documenter-example-output"><code class="nohighlight hljs ansi"><span class="sgr32"><span class="sgr1">Status</span></span> `~/_work/GlobalSensitivity.jl/GlobalSensitivity.jl/docs/Manifest.toml`
+  JULIA_DEBUG = Documenter</code></pre></details><details><summary>A more complete overview of all dependencies and their versions is also provided.</summary><pre class="documenter-example-output"><code class="nohighlight hljs ansi"><span class="sgr32"><span class="sgr1">Status</span></span> `~/work/GlobalSensitivity.jl/GlobalSensitivity.jl/docs/Manifest.toml`
   <span class="sgr90">[47edcb42] </span>ADTypes v1.25.0
   <span class="sgr90">[14f7f29c] </span>AMD v0.5.4
   <span class="sgr90">[a4c015fc] </span>ANSIColoredPrinters v0.0.1
@@ -89,7 +86,7 @@ Environment:
   <span class="sgr90">[ab4b797d] </span>ComplexityMeasures v3.12.2
   <span class="sgr90">[a33af91c] </span>CompositionsBase v0.1.2
   <span class="sgr90">[95dc2771] </span>ComputePipeline v0.1.9
-  <span class="sgr90">[2569d6c7] </span>ConcreteStructs v0.2.8
+  <span class="sgr90">[2569d6c7] </span>ConcreteStructs v0.2.9
   <span class="sgr90">[88cd18e8] </span>ConsoleProgressMonitor v0.1.2
   <span class="sgr90">[187b0558] </span>ConstructionBase v1.6.1
   <span class="sgr90">[d38c429a] </span>Contour v0.6.3
@@ -128,7 +125,7 @@ Environment:
   <span class="sgr90">[a4df4552] </span>FastPower v1.5.2
   <span class="sgr90">[5789e2e9] </span>FileIO v1.20.0
   <span class="sgr90">[8fc22ac5] </span>FilePaths v0.9.0
-  <span class="sgr90">[48062228] </span>FilePathsBase v0.9.24
+  <span class="sgr90">[48062228] </span>FilePathsBase v0.9.25
   <span class="sgr90">[1a297f60] </span>FillArrays v1.19.0
   <span class="sgr90">[64ca27bc] </span>FindFirstFunctions v3.4.1
   <span class="sgr90">[6a86dc24] </span>FiniteDiff v2.33.0
@@ -151,7 +148,7 @@ Environment:
   <span class="sgr90">[a0844989] </span>Gamma v1.2.2
   <span class="sgr90">[5c1252a2] </span>GeometryBasics v0.5.13
   <span class="sgr90">[d7ba0133] </span>Git v1.6.0
-  <span class="sgr90">[af5da776] </span>GlobalSensitivity v2.14.0 `~/_work/GlobalSensitivity.jl/GlobalSensitivity.jl`
+  <span class="sgr90">[af5da776] </span>GlobalSensitivity v2.14.0 `~/work/GlobalSensitivity.jl/GlobalSensitivity.jl`
   <span class="sgr90">[a2bd30eb] </span>Graphics v1.1.3
   <span class="sgr90">[3955a311] </span>GridLayoutBase v0.11.3
   <span class="sgr90">[19dc6840] </span>HCubature v1.8.0
@@ -222,9 +219,9 @@ Environment:
 <span class="sgr33">⌅</span> <span class="sgr90">[b8a86587] </span>NearestNeighbors v0.4.29
   <span class="sgr90">[645ca80c] </span>Neighborhood v0.2.5
   <span class="sgr90">[f09324ee] </span>Netpbm v1.1.1
-  <span class="sgr90">[8913a72c] </span>NonlinearSolve v4.33.0
+  <span class="sgr90">[8913a72c] </span>NonlinearSolve v4.33.1
   <span class="sgr90">[be0214bd] </span>NonlinearSolveBase v2.58.0
-  <span class="sgr90">[5959db7a] </span>NonlinearSolveFirstOrder v2.11.0
+  <span class="sgr90">[5959db7a] </span>NonlinearSolveFirstOrder v2.11.1
   <span class="sgr90">[9a2c21bd] </span>NonlinearSolveQuasiNewton v1.17.1
   <span class="sgr90">[26075421] </span>NonlinearSolveSpectralMethods v1.9.0
 <span class="sgr33">⌅</span> <span class="sgr90">[d8793406] </span>ObjectFile v0.5.1
@@ -260,7 +257,7 @@ Environment:
   <span class="sgr90">[ccf2f8ad] </span>PlotThemes v3.3.0
   <span class="sgr90">[995b91a9] </span>PlotUtils v1.5.1
   <span class="sgr90">[91a5bcdd] </span>Plots v1.41.11
-  <span class="sgr90">[e409e4f3] </span>PoissonRandom v0.4.15
+  <span class="sgr90">[e409e4f3] </span>PoissonRandom v0.4.16
   <span class="sgr90">[85e3b03c] </span>PolyLog v2.6.4
   <span class="sgr90">[647866c9] </span>PolygonOps v0.1.2
   <span class="sgr90">[f27b6e38] </span>Polynomials v4.1.6
@@ -290,8 +287,8 @@ Environment:
   <span class="sgr90">[2792f1a3] </span>RegistryInstances v0.1.0
   <span class="sgr90">[05181044] </span>RelocatableFolders v1.0.1
   <span class="sgr90">[ae029012] </span>Requires v1.3.1
-  <span class="sgr90">[ae5879a3] </span>ResettableStacks v1.4.0
-  <span class="sgr90">[9fe22ead] </span>RespecializeParams v1.3.0
+  <span class="sgr90">[ae5879a3] </span>ResettableStacks v1.4.1
+  <span class="sgr90">[9fe22ead] </span>RespecializeParams v1.3.1
   <span class="sgr90">[37e2e3b7] </span>ReverseDiff v1.18.14
   <span class="sgr90">[79098fc4] </span>Rmath v0.9.0
   <span class="sgr90">[f2b01f46] </span>Roots v3.0.18
@@ -304,7 +301,7 @@ Environment:
   <span class="sgr90">[a6db7da4] </span>SciMLLogging v2.1.0
   <span class="sgr90">[c0aeaf25] </span>SciMLOperators v1.30.5
   <span class="sgr90">[431bcebd] </span>SciMLPublic v1.3.0
-  <span class="sgr90">[1ed8b502] </span>SciMLSensitivity v7.119.15
+  <span class="sgr90">[1ed8b502] </span>SciMLSensitivity v7.119.16
   <span class="sgr90">[53ae85a6] </span>SciMLStructures v1.10.6
   <span class="sgr90">[7e506255] </span>ScopedValues v1.6.2
   <span class="sgr90">[6c6a2e73] </span>Scratch v1.3.0
@@ -528,4 +525,4 @@ Environment:
   <span class="sgr90">[8e850b90] </span>libblastrampoline_jll v5.15.0+0
   <span class="sgr90">[8e850ede] </span>nghttp2_jll v1.70.0+0
   <span class="sgr90">[3f19e933] </span>p7zip_jll v17.8.5+0
-<span class="sgr36"><span class="sgr1">Info</span></span> Packages marked with <span class="sgr32">⌃</span> and <span class="sgr33">⌅</span> have new versions available. Those with <span class="sgr32">⌃</span> may be upgradable, but those with <span class="sgr33">⌅</span> are restricted by compatibility constraints from upgrading. To see why use `status --outdated -m`</code></pre></details><p>You can also download the <a href="https://github.com/SciML/GlobalSensitivity.jl/tree/gh-pages/v2.14.0/assets/Manifest.toml">manifest</a> file and the <a href="https://github.com/SciML/GlobalSensitivity.jl/tree/gh-pages/v2.14.0/assets/Project.toml">project</a> file.</p></article><nav class="docs-footer"><a class="docs-footer-nextpage" href="tutorials/parallelized_gsa/">Parallelized Morris and Sobol Sensitivity Analysis of an ODE »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Saturday 19 December 2026 01:10">Saturday 19 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
+<span class="sgr36"><span class="sgr1">Info</span></span> Packages marked with <span class="sgr32">⌃</span> and <span class="sgr33">⌅</span> have new versions available. Those with <span class="sgr32">⌃</span> may be upgradable, but those with <span class="sgr33">⌅</span> are restricted by compatibility constraints from upgrading. To see why use `status --outdated -m`</code></pre></details><p>You can also download the <a href="https://github.com/SciML/GlobalSensitivity.jl/tree/gh-pages/v2.14.0/assets/Manifest.toml">manifest</a> file and the <a href="https://github.com/SciML/GlobalSensitivity.jl/tree/gh-pages/v2.14.0/assets/Project.toml">project</a> file.</p></article><nav class="docs-footer"><a class="docs-footer-nextpage" href="tutorials/parallelized_gsa/">Parallelized Morris and Sobol Sensitivity Analysis of an ODE »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Saturday 19 December 2026 08:37">Saturday 19 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
