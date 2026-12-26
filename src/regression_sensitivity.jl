@@ -151,7 +151,6 @@ function gsa(f, method::RegressionGSA, p_range::AbstractVector; samples::Int, ba
     lb = [float(i[1]) for i in p_range]
     ub = [float(i[2]) for i in p_range]
     X = sample(samples, lb, ub, QuasiMonteCarlo.SobolSample())
-    desol = false
 
     if batch
         _y = f(X)
@@ -161,9 +160,7 @@ function gsa(f, method::RegressionGSA, p_range::AbstractVector; samples::Int, ba
         _y = [f(X[:, j]) for j in axes(X, 2)]
         multioutput = !(eltype(_y) <: Number)
         if eltype(_y) <: RecursiveArrayTools.AbstractVectorOfArray
-            y_size = size(_y[1])
             _y = vec.(_y)
-            desol = true
         end
         Y = multioutput ? reduce(hcat, _y) : reshape(_y, 1, length(_y))
     end
