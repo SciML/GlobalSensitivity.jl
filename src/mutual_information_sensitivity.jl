@@ -144,14 +144,10 @@ function gsa(f, method::MutualInformation, p_range; samples, batch = false)
 
     if batch
         Y = f(X)
-        multioutput = Y isa AbstractMatrix
     else
         Y = [f(X[:, j]) for j in axes(X, 2)]
-        multioutput = !(eltype(Y) <: Number)
         if eltype(Y) <: RecursiveArrayTools.AbstractVectorOfArray
-            y_size = size(Y[1])
             Y = vec.(Y)
-            desol = true
         end
     end
 

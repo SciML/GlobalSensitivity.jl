@@ -183,9 +183,7 @@ function gsa(
         Y = [f(X[:, j]) for j in axes(X, 2)]
         multioutput = !(eltype(Y) <: Number)
         if eltype(Y) <: RecursiveArrayTools.AbstractVectorOfArray
-            y_size = size(Y[1])
             Y = vec.(Y)
-            desol = true
         end
         if multioutput
             throw(ArgumentError("DeltaMoment sensitivity only supports scalar output functions"))

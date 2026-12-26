@@ -126,14 +126,10 @@ function gsa(f, method::RSA, p_range; samples, batch = false)
     X̂ = X[1:length(lb), :]
     if batch
         Y = f(X̂)
-        multioutput = Y isa AbstractMatrix
     else
         Y = [f(X̂[:, j]) for j in axes(X̂, 2)]
-        multioutput = !(eltype(Y) <: Number)
         if eltype(Y) <: RecursiveArrayTools.AbstractVectorOfArray
-            y_size = size(Y[1])
             Y = vec.(Y)
-            desol = true
         end
     end
     return _compute_rsa(X, Y, method)
