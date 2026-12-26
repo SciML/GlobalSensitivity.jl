@@ -9,19 +9,17 @@ import PrecompileTools: @compile_workload, @setup_workload
         sin(X[1]) + 7.0 * sin(X[2])^2 + 0.1 * X[3]^4 * sin(X[1])
     end
 
-    # Small parameter range for precompilation (use Float64 explicitly)
+    # Small parameter range for precompilation (use Float64 explicitly,
+    # matching the documented Vector{Vector{Float64}} interface)
     _precompile_lb = [-3.14159, -3.14159, -3.14159]
     _precompile_ub = [3.14159, 3.14159, 3.14159]
-    _precompile_p_range = [(_precompile_lb[i], _precompile_ub[i]) for i in 1:3]
+    _precompile_p_range = [[_precompile_lb[i], _precompile_ub[i]] for i in 1:3]
 
     @compile_workload begin
-        # Precompile Sobol method (most common)
-        # Use small sample size to keep precompilation time reasonable
-        _A, _B = generate_design_matrices(
-            64, _precompile_lb, _precompile_ub,
-            QuasiMonteCarlo.SobolSample(), 2
+        # Precompile Sobol method (most common, covers both p_range and A/B paths)
+        _sobol_result = gsa(
+            _precompile_f, Sobol(order = [0, 1]), _precompile_p_range; samples = 64
         )
-        _sobol_result = gsa(_precompile_f, Sobol(order = [0, 1]), _A, _B)
 
         # Precompile Morris method
         _morris_result = gsa(
@@ -30,10 +28,10 @@ import PrecompileTools: @compile_workload, @setup_workload
             _precompile_p_range
         )
 
-        # Precompile RegressionGSA method (matrix-based API)
-        _X_reg = sample(64, _precompile_lb, _precompile_ub, QuasiMonteCarlo.SobolSample())
-        _Y_reg = reshape([_precompile_f(_X_reg[:, j]) for j in 1:64], 1, 64)
-        _reg_result = gsa(_X_reg, _Y_reg, RegressionGSA())
+        # Precompile RegressionGSA method (covers both p_range and matrix-based APIs)
+        _reg_result = gsa(
+            _precompile_f, RegressionGSA(), _precompile_p_range; samples = 64
+        )
 
         # Precompile eFAST method (requires more samples based on num_harmonics)
         _efast_result = gsa(
@@ -41,8 +39,9 @@ import PrecompileTools: @compile_workload, @setup_workload
             _precompile_p_range; samples = 100
         )
 
-        # Precompile EASI method (matrix-based API)
-        _Y_easi = [_precompile_f(_X_reg[:, j]) for j in 1:64]
-        _easi_result = gsa(_X_reg, _Y_easi, EASI())
+        # Precompile EASI method (covers both p_range and matrix-based APIs)
+        _easi_result = gsa(
+            _precompile_f, EASI(), _precompile_p_range; samples = 64
+        )
     end
 end

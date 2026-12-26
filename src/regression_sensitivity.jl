@@ -96,14 +96,22 @@ struct RegressionGSAResult{T, TR}
     partial_rank_correlation::TR
 end
 
+function _row_ranks(M::AbstractArray)
+    R = Matrix{Int}(undef, size(M, 1), size(M, 2))
+    for i in axes(M, 1)
+        R[i, :] = sortperm(view(M, i, :))
+    end
+    return R
+end
+
 function gsa(X::AbstractArray, Y::AbstractArray, method::RegressionGSA)
     srcs = _calculate_standard_regression_coefficients(X, Y)
     corr = _calculate_correlation_matrix(X, Y)
     partials = _calculate_partial_correlation_coefficients(X, Y)
 
     if method.rank
-        X_rank = vcat((sortperm(view(X, i, :))' for i in axes(X, 1))...)
-        Y_rank = vcat((sortperm(view(Y, i, :))' for i in axes(Y, 1))...)
+        X_rank = _row_ranks(X)
+        Y_rank = _row_ranks(Y)
 
         srcs_rank = _calculate_standard_regression_coefficients(X_rank, Y_rank)
         corr_rank = _calculate_correlation_matrix(X_rank, Y_rank)
