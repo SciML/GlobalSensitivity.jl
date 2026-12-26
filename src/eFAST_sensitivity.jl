@@ -23,8 +23,7 @@ For more details, on the transformation used and other implementation details yo
 ## API
 
     gsa(f, method::eFAST, p_range::AbstractVector; samples::Int, batch = false,
-             distributed::Val{SHARED_ARRAY} = Val(false),
-             rng::AbstractRNG = Random.default_rng(), kwargs...) where {SHARED_ARRAY}
+             rng::AbstractRNG = Random.default_rng(), kwargs...)
 
 Note, `p_range` is either a vector of tuples for the upper and lower bound or a vector of `Distribution`s. 
 
@@ -99,9 +98,8 @@ end
 
 function gsa(
         f, method::eFAST, p_range::AbstractVector; samples::Int, batch = false,
-        distributed::Val{SHARED_ARRAY} = Val(false),
         rng::AbstractRNG = Random.default_rng(), kwargs...
-    ) where {SHARED_ARRAY}
+    )
     (; num_harmonics) = method
     num_params = length(p_range)
 
@@ -114,11 +112,7 @@ function gsa(
     omega = gsa_efast_frequencies(samples, num_harmonics, num_params)
     omega_temp = similar(omega)
     s = (2 / samples) * (0:(samples - 1))
-    if SHARED_ARRAY
-        ps = SharedMatrix{Float64}((num_params, samples * num_params))
-    else
-        ps = Matrix{Float64}(undef, num_params, samples * num_params)
-    end
+    ps = Matrix{Float64}(undef, num_params, samples * num_params)
     @inbounds for i in 1:num_params
         omega_temp[i] = omega[1]
         for k in 1:(i - 1)

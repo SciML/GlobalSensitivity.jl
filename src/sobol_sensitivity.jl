@@ -47,8 +47,7 @@ by dividing other terms in the variance decomposition by `` Var(Y) ``.
     gsa(f, method::Sobol, p_range::AbstractVector; samples, kwargs...)
     gsa(f, method::Sobol, A::AbstractMatrix{TA}, B::AbstractMatrix;
              batch = false, Ei_estimator = :Jansen1999,
-             distributed::Val{SHARED_ARRAY} = Val(false),
-             kwargs...) where {TA, SHARED_ARRAY}
+             kwargs...) where {TA}
 
 `Ei_estimator` can take `:Homma1996`, `:Sobol2007` and `:Jansen1999` for which
   Monte Carlo estimator is used for the `Ei` term. Defaults to `:Jansen1999`. Details for these can be found in the
@@ -154,9 +153,8 @@ end
 function gsa(
         f, method::Sobol, A::AbstractMatrix{TA}, B::AbstractMatrix;
         batch = false, Ei_estimator = :Jansen1999,
-        distributed::Val{SHARED_ARRAY} = Val(false),
         kwargs...
-    ) where {TA, SHARED_ARRAY}
+    ) where {TA}
     d, n = size(A)
     nboot = method.nboot # load to help alias analysis
     n = n ÷ nboot
@@ -169,20 +167,13 @@ function gsa(
     for i in 1:nboot
         Bnb[i] = B[:, (n * (i - 1) + 1):(n * (i))]
     end
-    _all_points = mapreduce(
+    all_points = mapreduce(
         (args...) -> fuse_designs(
             args...;
             second_order = 2 in method.order
         ),
         hcat, Anb, Bnb
     )
-    if SHARED_ARRAY && isbits(TA)
-        all_points = SharedMatrix{TA}(size(_all_points))
-        all_points .= _all_points
-    else
-        all_points = _all_points
-    end
-
     return if batch
         all_y = f(all_points)
         multioutput = all_y isa AbstractMatrix
