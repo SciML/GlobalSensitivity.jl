@@ -50,6 +50,10 @@ by dividing other terms in the variance decomposition by `` Var(Y) ``.
              distributed::Val{SHARED_ARRAY} = Val(false),
              kwargs...) where {TA, SHARED_ARRAY}
 
+When given parameter bounds, `gsa` uses a joint Sobol sequence with a seeded
+random shift per coordinate and exactly `samples` points per replicate.
+Pass design matrices `A` and `B` to supply your own sampling design.
+
 `Ei_estimator` can take `:Homma1996`, `:Sobol2007` and `:Jansen1999` for which
   Monte Carlo estimator is used for the `Ei` term. Defaults to `:Jansen1999`. Details for these can be found in the
   corresponding papers:
@@ -528,13 +532,14 @@ function gsa_sobol_all_y_analysis(
 end
 
 function gsa(f, method::Sobol, p_range::AbstractVector; samples, kwargs...)
-    AB = generate_design_matrices(
-        samples, [float(i[1]) for i in p_range],
-        [float(i[2]) for i in p_range],
-        QuasiMonteCarlo.SobolSample(),
-        2 * method.nboot
-    )
-    A = reduce(hcat, @view(AB[1:(method.nboot)]))
-    B = reduce(hcat, @view(AB[(method.nboot + 1):end]))
+    nboot = method.nboot
+    lb = repeat([float(i[1]) for i in p_range], 2 * nboot)
+    ub = repeat([float(i[2]) for i in p_range], 2 * nboot)
+    sampler = QuasiMonteCarlo.SobolSample(; R = QuasiMonteCarlo.Shift(; rng = Random.Xoshiro(0)))
+    # Use separate coordinates for A and B to retain low discrepancy of the paired points.
+    points = only(generate_design_matrices(samples, lb, ub, sampler, 1))
+    AB = eachslice(reshape(points, length(p_range), 2 * nboot, samples); dims = 2)
+    A = reduce(hcat, @view(AB[1:nboot]))
+    B = reduce(hcat, @view(AB[(nboot + 1):end]))
     return gsa(f, method, A, B; kwargs...)
 end

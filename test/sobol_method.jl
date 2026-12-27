@@ -201,6 +201,24 @@ m = gsa(
 )
 @test m isa GlobalSensitivity.SobolResult
 
+@testset "Sobol design matrices from parameter bounds" begin
+    bounds = [(0.0, 1.0), (-1.0, 1.0)]
+    for nboot in (1, 3)
+        method = Sobol(; nboot)
+        result = @test_logs gsa(sum, method, bounds; samples = 127)
+        @test result.n == (nboot == 1 ? 127 : fill(127, nboot))
+        repeat_result = gsa(sum, method, bounds; samples = 127)
+        @test repeat_result.S1 == result.S1
+        @test repeat_result.ST == result.ST
+    end
+
+    # For an additive model, each index is the fraction of variance from its input.
+    # The two uniform inputs have variances 1/12 and 4/12.
+    result = gsa(sum, Sobol(), bounds; samples = 8192)
+    @test result.S1 ≈ [0.2, 0.8] atol = 0.005
+    @test result.ST ≈ [0.2, 0.8] atol = 0.005
+end
+
 @testset "Sobol non-finite filtering and extended result" begin
     # Backwards-compatible constructors
     res_6arg = GlobalSensitivity.SobolResult([0.5], nothing, nothing, nothing, [0.5], nothing)
