@@ -161,21 +161,26 @@ function gsa(
     nboot = method.nboot # load to help alias analysis
     n = n ÷ nboot
     multioutput = false
-    Anb = Vector{Matrix{TA}}(undef, nboot)
-    for i in 1:nboot
-        Anb[i] = A[:, (n * (i - 1) + 1):(n * (i))]
+    second_order = 2 in method.order
+    if nboot == 1
+        _all_points = fuse_designs(A, B; second_order)
+    else
+        Anb = Vector{Matrix{TA}}(undef, nboot)
+        for i in 1:nboot
+            Anb[i] = A[:, (n * (i - 1) + 1):(n * (i))]
+        end
+        Bnb = Vector{Matrix{TA}}(undef, nboot)
+        for i in 1:nboot
+            Bnb[i] = B[:, (n * (i - 1) + 1):(n * (i))]
+        end
+        _all_points = mapreduce(
+            (args...) -> fuse_designs(
+                args...;
+                second_order
+            ),
+            hcat, Anb, Bnb
+        )
     end
-    Bnb = Vector{Matrix{TA}}(undef, nboot)
-    for i in 1:nboot
-        Bnb[i] = B[:, (n * (i - 1) + 1):(n * (i))]
-    end
-    _all_points = mapreduce(
-        (args...) -> fuse_designs(
-            args...;
-            second_order = 2 in method.order
-        ),
-        hcat, Anb, Bnb
-    )
     if SHARED_ARRAY && isbits(TA)
         all_points = SharedMatrix{TA}(size(_all_points))
         all_points .= _all_points
@@ -244,7 +249,8 @@ function gsa_sobol_all_y_analysis(
     Vᵢs = multioutput ? Matrix{T}[] : Vector{T}[]
     Vᵢⱼs = multioutput ? Array{T, 3}[] : Matrix{T}[]
     Eᵢs = multioutput ? Matrix{T}[] : Vector{T}[]
-    step = 2 in method.order ? 2 * d + 2 : d + 2
+    second_order = 2 in method.order
+    step = second_order ? 2 * d + 2 : d + 2
     n_kept = Int[]
     total_dropped = 0
 
@@ -254,7 +260,7 @@ function gsa_sobol_all_y_analysis(
             fA_raw = all_y[((i - 1) * n + 1):(i * n)]
             fB_raw = all_y[(i * n + 1):((i + 1) * n)]
             fAⁱ_raw = [all_y[(j * n + 1):((j + 1) * n)] for j in (i + 1):(i + d)]
-            fBⁱ_raw = 2 in method.order ? [all_y[(j * n + 1):((j + 1) * n)] for j in (i + d + 1):(i + 2 * d)] : nothing
+            fBⁱ_raw = second_order ? [all_y[(j * n + 1):((j + 1) * n)] for j in (i + d + 1):(i + 2 * d)] : nothing
 
             if method.nonfinite === :drop
                 keep = _finite_rows(fA_raw, fB_raw, fAⁱ_raw, fBⁱ_raw)
@@ -266,63 +272,65 @@ function gsa_sobol_all_y_analysis(
                 fA = fA_raw[keep]
                 fB = fB_raw[keep]
                 fAⁱ = [fAⁱ_raw[j][keep] for j in 1:d]
-                fBⁱ = 2 in method.order ? [fBⁱ_raw[j][keep] for j in 1:d] : nothing
+                fBⁱ = second_order ? [fBⁱ_raw[j][keep] for j in 1:d] : nothing
             else
                 nk = n
                 push!(n_kept, n)
                 fA = fA_raw
                 fB = fB_raw
                 fAⁱ = fAⁱ_raw
-                fBⁱ = 2 in method.order ? fBⁱ_raw : nothing
+                fBⁱ = second_order ? fBⁱ_raw : nothing
             end
 
-            push!(Eys, mean(vcat(fA, fB)))
-            push!(Varys, var(vcat(fA, fB)))
+            let fA = fA, fB = fB, fAⁱ = fAⁱ, fBⁱ = fBⁱ, nk = nk
+                push!(Eys, mean(vcat(fA, fB)))
+                push!(Varys, var(vcat(fA, fB)))
 
-            push!(Vᵢs, [sum(fB .* (fAⁱ[k] .- fA)) for k in 1:d] ./ nk)
-            if 2 in method.order
-                M = zeros(T, d, d)
-                for k in 1:d
-                    for j in (k + 1):d
-                        M[k, j] = sum((fBⁱ[k] .* fAⁱ[j]) .- (fA .* fB)) / nk
+                push!(Vᵢs, [sum(fB .* (fAⁱ[k] .- fA)) for k in 1:d] ./ nk)
+                if second_order
+                    M = zeros(T, d, d)
+                    for k in 1:d
+                        for j in (k + 1):d
+                            M[k, j] = sum((fBⁱ[k] .* fAⁱ[j]) .- (fA .* fB)) / nk
+                        end
                     end
+                    push!(Vᵢⱼs, M)
                 end
-                push!(Vᵢⱼs, M)
-            end
-            if Ei_estimator === :Homma1996
-                push!(
-                    Eᵢs,
-                    [
-                        sum((fA .- (sum(fA) ./ nk)) .^ 2) ./ (nk - 1) .-
-                            sum(fA .* fAⁱ[k]) ./ (nk) + (sum(fA) ./ nk) .^ 2 for k in 1:d
-                    ]
-                )
-            elseif Ei_estimator === :Sobol2007
-                push!(Eᵢs, [sum(fA .* (fA .- fAⁱ[k])) for k in 1:d] ./ (nk))
-            elseif Ei_estimator === :Jansen1999
-                push!(Eᵢs, [sum(abs2, fA - fAⁱ[k]) for k in 1:d] ./ (2nk))
-            elseif Ei_estimator === :Janon2014
-                push!(
-                    Eᵢs,
-                    [
-                        (
-                            sum(fA .^ 2 + fAⁱ[k] .^ 2) ./ (2nk) .-
-                                (sum(fA + fAⁱ[k]) ./ (2nk)) .^ 2
-                        ) * (
-                            1.0 .-
-                                (
-                                1 / nk .* sum(fA .* fAⁱ[k])
-                                    .-
-                                    (1 / nk .* sum((fA .+ fAⁱ[k]) ./ 2)) .^ 2
-                            ) ./
-                                (
-                                1 / nk .* sum((fA .^ 2 .+ fAⁱ[k] .^ 2) ./ 2) -
-                                    (1 / nk .* sum((fA .+ fAⁱ[k]) ./ 2)) .^ 2
+                if Ei_estimator === :Homma1996
+                    push!(
+                        Eᵢs,
+                        [
+                            sum((fA .- (sum(fA) ./ nk)) .^ 2) ./ (nk - 1) .-
+                                sum(fA .* fAⁱ[k]) ./ (nk) + (sum(fA) ./ nk) .^ 2 for k in 1:d
+                        ]
+                    )
+                elseif Ei_estimator === :Sobol2007
+                    push!(Eᵢs, [sum(fA .* (fA .- fAⁱ[k])) for k in 1:d] ./ (nk))
+                elseif Ei_estimator === :Jansen1999
+                    push!(Eᵢs, [sum(abs2, fA - fAⁱ[k]) for k in 1:d] ./ (2nk))
+                elseif Ei_estimator === :Janon2014
+                    push!(
+                        Eᵢs,
+                        [
+                            (
+                                sum(fA .^ 2 + fAⁱ[k] .^ 2) ./ (2nk) .-
+                                    (sum(fA + fAⁱ[k]) ./ (2nk)) .^ 2
+                            ) * (
+                                1.0 .-
+                                    (
+                                    1 / nk .* sum(fA .* fAⁱ[k])
+                                        .-
+                                        (1 / nk .* sum((fA .+ fAⁱ[k]) ./ 2)) .^ 2
+                                ) ./
+                                    (
+                                    1 / nk .* sum((fA .^ 2 .+ fAⁱ[k] .^ 2) ./ 2) -
+                                        (1 / nk .* sum((fA .+ fAⁱ[k]) ./ 2)) .^ 2
+                                )
                             )
-                        )
-                            for k in 1:d
-                    ]
-                )
+                                for k in 1:d
+                        ]
+                    )
+                end
             end
         end
     else
@@ -331,7 +339,7 @@ function gsa_sobol_all_y_analysis(
             fA_raw = all_y[:, ((i - 1) * n + 1):(i * n)]
             fB_raw = all_y[:, (i * n + 1):((i + 1) * n)]
             fAⁱ_raw = [all_y[:, (j * n + 1):((j + 1) * n)] for j in (i + 1):(i + d)]
-            fBⁱ_raw = 2 in method.order ? [all_y[:, (j * n + 1):((j + 1) * n)] for j in (i + d + 1):(i + 2 * d)] : nothing
+            fBⁱ_raw = second_order ? [all_y[:, (j * n + 1):((j + 1) * n)] for j in (i + d + 1):(i + 2 * d)] : nothing
 
             if method.nonfinite === :drop
                 keep = _finite_rows(fA_raw, fB_raw, fAⁱ_raw, fBⁱ_raw)
@@ -343,84 +351,86 @@ function gsa_sobol_all_y_analysis(
                 fA = fA_raw[:, keep]
                 fB = fB_raw[:, keep]
                 fAⁱ = [fAⁱ_raw[j][:, keep] for j in 1:d]
-                fBⁱ = 2 in method.order ? [fBⁱ_raw[j][:, keep] for j in 1:d] : nothing
+                fBⁱ = second_order ? [fBⁱ_raw[j][:, keep] for j in 1:d] : nothing
             else
                 nk = n
                 push!(n_kept, n)
                 fA = fA_raw
                 fB = fB_raw
                 fAⁱ = fAⁱ_raw
-                fBⁱ = 2 in method.order ? fBⁱ_raw : nothing
+                fBⁱ = second_order ? fBⁱ_raw : nothing
             end
 
-            push!(Eys, mean(hcat(fA, fB), dims = 2))
-            push!(Varys, var(hcat(fA, fB), dims = 2))
+            let fA = fA, fB = fB, fAⁱ = fAⁱ, fBⁱ = fBⁱ, nk = nk
+                push!(Eys, mean(hcat(fA, fB), dims = 2))
+                push!(Varys, var(hcat(fA, fB), dims = 2))
 
-            push!(
-                Vᵢs,
-                reduce(hcat, [sum(fB .* (fAⁱ[k] .- fA), dims = 2) for k in 1:d] ./ nk)
-            )
+                push!(
+                    Vᵢs,
+                    reduce(hcat, [sum(fB .* (fAⁱ[k] .- fA), dims = 2) for k in 1:d] ./ nk)
+                )
 
-            if 2 in method.order
-                M = zeros(T, d, d, length(Eys[1]))
-                for k in 1:d
-                    for j in (k + 1):d
-                        Vₖⱼ = sum((fBⁱ[k] .* fAⁱ[j]) .- (fA .* fB), dims = 2) / nk
-                        for l in 1:length(Eys[1])
-                            M[k, j, l] = Vₖⱼ[l]
+                if second_order
+                    M = zeros(T, d, d, length(Eys[1]))
+                    for k in 1:d
+                        for j in (k + 1):d
+                            Vₖⱼ = sum((fBⁱ[k] .* fAⁱ[j]) .- (fA .* fB), dims = 2) / nk
+                            for l in 1:length(Eys[1])
+                                M[k, j, l] = Vₖⱼ[l]
+                            end
                         end
                     end
+                    push!(Vᵢⱼs, M)
                 end
-                push!(Vᵢⱼs, M)
-            end
-            if Ei_estimator === :Homma1996
-                push!(
-                    Eᵢs,
-                    reduce(
-                        hcat,
-                        [
-                            sum((fA .- (sum(fA, dims = 2) ./ nk)) .^ 2, dims = 2) ./ (nk - 1) .-
-                                sum(fA .* fAⁱ[k], dims = 2) ./ (nk) + (sum(fA, dims = 2) ./ nk) .^ 2
-                                for k in 1:d
-                        ]
+                if Ei_estimator === :Homma1996
+                    push!(
+                        Eᵢs,
+                        reduce(
+                            hcat,
+                            [
+                                sum((fA .- (sum(fA, dims = 2) ./ nk)) .^ 2, dims = 2) ./ (nk - 1) .-
+                                    sum(fA .* fAⁱ[k], dims = 2) ./ (nk) + (sum(fA, dims = 2) ./ nk) .^ 2
+                                    for k in 1:d
+                            ]
+                        )
                     )
-                )
-            elseif Ei_estimator === :Sobol2007
-                push!(
-                    Eᵢs,
-                    reduce(
-                        hcat,
-                        [sum(fA .* (fA .- fAⁱ[k]), dims = 2) for k in 1:d] ./ (nk)
+                elseif Ei_estimator === :Sobol2007
+                    push!(
+                        Eᵢs,
+                        reduce(
+                            hcat,
+                            [sum(fA .* (fA .- fAⁱ[k]), dims = 2) for k in 1:d] ./ (nk)
+                        )
                     )
-                )
-            elseif Ei_estimator === :Jansen1999
-                push!(
-                    Eᵢs,
-                    reduce(hcat, [sum(abs2, fA - fAⁱ[k], dims = 2) for k in 1:d] ./ (2nk))
-                )
-            elseif Ei_estimator === :Janon2014
-                push!(
-                    Eᵢs,
-                    reduce(
-                        hcat,
-                        [
-                            (
-                                sum(fA .^ 2 + fAⁱ[k] .^ 2, dims = 2) ./ (2nk) .-
-                                    (sum(fA + fAⁱ[k], dims = 2) ./ (2nk)) .^ 2
-                            ) .* (
-                                1.0 .-
-                                    (
-                                    1 / nk .* sum(fA .* fAⁱ[k], dims = 2) .-
-                                        (1 / nk * sum((fA .+ fAⁱ[k]) ./ 2, dims = 2)) .^ 2
-                                ) ./
-                                    (
-                                    1 / nk .* sum((fA .^ 2 .+ fAⁱ[k] .^ 2) ./ 2, dims = 2) .-
-                                        (1 / nk * sum((fA .+ fAⁱ[k]) ./ 2, dims = 2)) .^ 2
-                                )
-                            ) for k in 1:d
-                        ]
+                elseif Ei_estimator === :Jansen1999
+                    push!(
+                        Eᵢs,
+                        reduce(hcat, [sum(abs2, fA - fAⁱ[k], dims = 2) for k in 1:d] ./ (2nk))
                     )
-                )
+                elseif Ei_estimator === :Janon2014
+                    push!(
+                        Eᵢs,
+                        reduce(
+                            hcat,
+                            [
+                                (
+                                    sum(fA .^ 2 + fAⁱ[k] .^ 2, dims = 2) ./ (2nk) .-
+                                        (sum(fA + fAⁱ[k], dims = 2) ./ (2nk)) .^ 2
+                                ) .* (
+                                    1.0 .-
+                                        (
+                                        1 / nk .* sum(fA .* fAⁱ[k], dims = 2) .-
+                                            (1 / nk * sum((fA .+ fAⁱ[k]) ./ 2, dims = 2)) .^ 2
+                                    ) ./
+                                        (
+                                        1 / nk .* sum((fA .^ 2 .+ fAⁱ[k] .^ 2) ./ 2, dims = 2) .-
+                                            (1 / nk * sum((fA .+ fAⁱ[k]) ./ 2, dims = 2)) .^ 2
+                                    )
+                                ) for k in 1:d
+                            ]
+                        )
+                    )
+                end
             end
         end
     end
@@ -445,20 +455,18 @@ function gsa_sobol_all_y_analysis(
                 Sᵢⱼs[i] = (Vᵢⱼs[i] - M) ./ Varys[i]
             else
                 M = zeros(T, d, d, length(Eys[1]))
+                Sᵢⱼ = Array{T, 3}(undef, d, d, length(Eys[1]))
                 for l in 1:length(Eys[1])
                     for k in 1:d
                         for j in (k + 1):d
                             M[k, j, l] = Vᵢs[i][l, k] + Vᵢs[i][l, j]
                         end
                     end
+                    for j in 1:d, k in 1:d
+                        Sᵢⱼ[k, j, l] = (Vᵢⱼs[i][k, j, l] - M[k, j, l]) / Varys[i][l]
+                    end
                 end
-                Sᵢⱼs[i] = cat(
-                    [
-                        (Vᵢⱼs[i][:, :, l] - M[:, :, l]) ./ Varys[i][l]
-                            for l in 1:length(Eys[1])
-                    ]...;
-                    dims = 3
-                )
+                Sᵢⱼs[i] = Sᵢⱼ
             end
         end
     end
@@ -534,7 +542,12 @@ function gsa(f, method::Sobol, p_range::AbstractVector; samples, kwargs...)
         QuasiMonteCarlo.SobolSample(),
         2 * method.nboot
     )
-    A = reduce(hcat, @view(AB[1:(method.nboot)]))
-    B = reduce(hcat, @view(AB[(method.nboot + 1):end]))
+    if method.nboot == 1
+        A = AB[1]
+        B = AB[2]
+    else
+        A = reduce(hcat, AB[1:(method.nboot)])
+        B = reduce(hcat, AB[(method.nboot + 1):end])
+    end
     return gsa(f, method, A, B; kwargs...)
 end

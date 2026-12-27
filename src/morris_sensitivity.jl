@@ -108,12 +108,13 @@ function generate_design_matrix(p_range, p_steps, rng; len_design_mat = 10)
         all_idxs[i] = copy(indices)
     end
 
-    B = Array{Array{Float64}}(undef, len_design_mat)
+    B = Matrix{Float64}(undef, length(p_range), len_design_mat)
     for j in 1:len_design_mat
-        cur_p = [ps[u][(all_idxs[j][u])] for u in 1:length(p_range)]
-        B[j] = cur_p
+        for u in 1:length(p_range)
+            B[u, j] = ps[u][all_idxs[j][u]]
+        end
     end
-    return reduce(hcat, B)
+    return B
 end
 
 function calculate_spread(matrix)
@@ -128,7 +129,7 @@ function sample_matrices(
         p_range, p_steps, rng; num_trajectory = 10,
         total_num_trajectory = 5 * num_trajectory, len_design_mat = 10
     )
-    matrix_array = []
+    matrix_array = MatSpread{Matrix{Float64}, Float64}[]
     if total_num_trajectory < num_trajectory
         error("total_num_trajectory should be greater than num_trajectory preferably atleast 3-4 times higher")
     end
