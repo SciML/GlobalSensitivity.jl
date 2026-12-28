@@ -17,11 +17,10 @@ import PrecompileTools: @compile_workload, @setup_workload
     @compile_workload begin
         # Precompile Sobol method (most common)
         # Use small sample size to keep precompilation time reasonable
-        _A, _B = generate_design_matrices(
-            64, _precompile_lb, _precompile_ub,
-            QuasiMonteCarlo.SobolSample(), 2
+        _sobol_result = gsa(
+            _precompile_f, Sobol(order = [0, 1]), _precompile_p_range;
+            samples = 64
         )
-        _sobol_result = gsa(_precompile_f, Sobol(order = [0, 1]), _A, _B)
 
         # Precompile Morris method
         _morris_result = gsa(
