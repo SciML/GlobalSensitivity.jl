@@ -195,3 +195,15 @@ m = gsa(
     f1, eFAST(), [[1, 5], [1, 5], [1, 5], [1, 5]], samples = 1000,
     rng = StableRNG(42)
 )
+
+@testset "Deprecated distributed keyword" begin
+    run_efast(; kwargs...) = gsa(
+        x -> x[1] + 2 * x[2], eFAST(), [[0.0, 1.0], [0.0, 1.0]];
+        samples = 129, rng = StableRNG(42), kwargs...
+    )
+    default = run_efast()
+    disabled = @test_logs run_efast(distributed = Val(false))
+    enabled = @test_deprecated r"distributed = Val\(true\)" run_efast(distributed = Val(true))
+    @test default.S1 == disabled.S1 == enabled.S1
+    @test default.ST == disabled.ST == enabled.ST
+end

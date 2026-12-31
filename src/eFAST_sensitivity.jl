@@ -23,7 +23,10 @@ For more details, on the transformation used and other implementation details yo
 ## API
 
     gsa(f, method::eFAST, p_range::AbstractVector; samples::Int, batch = false,
-             rng::AbstractRNG = Random.default_rng(), kwargs...)
+             distributed::Val{SHARED_ARRAY} = Val(false),
+             rng::AbstractRNG = Random.default_rng(), kwargs...) where {SHARED_ARRAY}
+
+The `distributed` keyword is deprecated and has no effect.
 
 Note, `p_range` is either a vector of tuples for the upper and lower bound or a vector of `Distribution`s. 
 
@@ -98,7 +101,12 @@ end
 
 function gsa(
         f, method::eFAST, p_range::AbstractVector; samples::Int, batch = false,
+        distributed::Val{SHARED_ARRAY} = Val(false),
         rng::AbstractRNG = Random.default_rng(), kwargs...
+    ) where {SHARED_ARRAY}
+    SHARED_ARRAY && Base.depwarn(
+        "`distributed = Val(true)` is deprecated and has no effect; remove the `distributed` keyword.",
+        :gsa
     )
     (; num_harmonics) = method
     num_params = length(p_range)

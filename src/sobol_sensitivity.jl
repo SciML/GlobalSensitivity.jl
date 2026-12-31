@@ -47,7 +47,10 @@ by dividing other terms in the variance decomposition by `` Var(Y) ``.
     gsa(f, method::Sobol, p_range::AbstractVector; samples, kwargs...)
     gsa(f, method::Sobol, A::AbstractMatrix{TA}, B::AbstractMatrix;
              batch = false, Ei_estimator = :Jansen1999,
-             kwargs...) where {TA}
+             distributed::Val{SHARED_ARRAY} = Val(false),
+             kwargs...) where {TA, SHARED_ARRAY}
+
+The `distributed` keyword is deprecated and has no effect.
 
 `Ei_estimator` can take `:Homma1996`, `:Sobol2007` and `:Jansen1999` for which
   Monte Carlo estimator is used for the `Ei` term. Defaults to `:Jansen1999`. Details for these can be found in the
@@ -153,8 +156,13 @@ end
 function gsa(
         f, method::Sobol, A::AbstractMatrix{TA}, B::AbstractMatrix;
         batch = false, Ei_estimator = :Jansen1999,
+        distributed::Val{SHARED_ARRAY} = Val(false),
         kwargs...
-    ) where {TA}
+    ) where {TA, SHARED_ARRAY}
+    SHARED_ARRAY && Base.depwarn(
+        "`distributed = Val(true)` is deprecated and has no effect; remove the `distributed` keyword.",
+        :gsa
+    )
     d, n = size(A)
     nboot = method.nboot # load to help alias analysis
     n = n ÷ nboot

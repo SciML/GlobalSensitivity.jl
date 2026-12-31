@@ -323,3 +323,19 @@ m = gsa(
     one_row_ok(x) = x[1] > 0.5 ? NaN : x[1] + x[2]
     @test_throws ErrorException gsa(one_row_ok, Sobol(nonfinite = :drop), A_small, B_small)
 end
+
+@testset "Deprecated distributed keyword" begin
+    p_range = [[-π, π] for _ in 1:3]
+    designs = QuasiMonteCarlo.generate_design_matrices(64, -ones(3), ones(3), SobolSample())
+    for args in ((p_range,), designs)
+        kwargs = args === designs ? (;) : (; samples = 64)
+        default = gsa(ishi, Sobol(), args...; kwargs...)
+        disabled = gsa(ishi, Sobol(), args...; distributed = Val(false), kwargs...)
+        enabled = @test_deprecated r"distributed = Val\(true\)" gsa(
+            ishi, Sobol(), args...; distributed = Val(true), kwargs...
+        )
+        @test default.S1 == disabled.S1 == enabled.S1
+        @test default.ST == disabled.ST == enabled.ST
+    end
+    @test_logs gsa(ishi, Sobol(), designs...; distributed = Val(false))
+end
