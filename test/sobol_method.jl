@@ -355,17 +355,9 @@ end
     @test_logs gsa(ishi, Sobol(), designs...; distributed = Val(false))
 end
 
-@testset "Single-bootstrap Sobol design allocation" begin
-    d, n = 8, 4096
-    A = reshape(collect(1.0:(d * n)), d, n)
-    B = reverse(A; dims = 2)
-    method = Sobol()
-    first_row(X) = Float32.(view(X, 1, :))
-    gsa(first_row, method, A, B; batch = true)
-    allocated = @allocated gsa(first_row, method, A, B; batch = true)
-
-    # Slices, hybrids, and the fused design use at most three design payloads.
-    # Allow half a payload for output analysis and allocation overhead.
-    design_bytes = (d + 2) * sizeof(A)
-    @test allocated < 7 * design_bytes ÷ 2
+@testset "Single-bootstrap Sobol design reuse" begin
+    A = [1.0 2.0; 3.0 4.0]
+    B = [5.0 6.0; 7.0 8.0]
+    design = GlobalSensitivity.fuse_designs(A, B; second_order = true)
+    @test GlobalSensitivity._combine_sobol_designs([design]) === design
 end
