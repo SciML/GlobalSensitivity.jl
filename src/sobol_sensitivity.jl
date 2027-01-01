@@ -178,13 +178,11 @@ function gsa(
     for i in 1:nboot
         Bnb[i] = B[:, (n * (i - 1) + 1):(n * (i))]
     end
-    all_points = mapreduce(
-        (args...) -> fuse_designs(
-            args...;
-            second_order = 2 in method.order
-        ),
-        hcat, Anb, Bnb
+    designs = map(
+        (a, b) -> fuse_designs(a, b; second_order = 2 in method.order), Anb, Bnb
     )
+    # Reducing a singleton with hcat copies the entire fused design.
+    all_points = nboot == 1 ? only(designs) : reduce(hcat, designs)
     return if batch
         all_y = f(all_points)
         multioutput = all_y isa AbstractMatrix
