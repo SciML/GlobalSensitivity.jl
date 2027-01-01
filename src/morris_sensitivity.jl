@@ -89,37 +89,36 @@ struct MorrisResult{T1, T2}
     elementary_effects::T2
 end
 
-function generate_design_matrix(p_range, p_steps, rng; len_design_mat = 10)
-    ps = [
-        range(p_range[i][1], stop = p_range[i][2], length = p_steps[i])
-            for i in 1:length(p_range)
-    ]
-    indices = [rand(rng, 1:i) for i in p_steps]
-    all_idxs = Vector{typeof(indices)}(undef, len_design_mat)
-
-    for i in 1:len_design_mat
-        j = rand(rng, 1:length(p_range))
+function generate_design_matrix!(mat, grids, p_steps, rng, indices, all_idxs)
+    for i in eachindex(p_steps)
+        indices[i] = rand(rng, 1:p_steps[i])
+    end
+    for i in axes(mat, 2)
+        j = rand(rng, 1:length(grids))
         indices[j] += (rand(rng) < 0.5 ? -1 : 1)
         if indices[j] > p_steps[j]
             indices[j] -= 2
         elseif indices[j] < 1.0
             indices[j] += 2
         end
-        all_idxs[i] = copy(indices)
+        for u in axes(mat, 1)
+            all_idxs[u, i] = indices[u]
+        end
     end
 
-    B = Array{Array{Float64}}(undef, len_design_mat)
-    for j in 1:len_design_mat
-        cur_p = [ps[u][(all_idxs[j][u])] for u in 1:length(p_range)]
-        B[j] = cur_p
+    for i in axes(mat, 2), u in axes(mat, 1)
+        mat[u, i] = grids[u][all_idxs[u, i]]
     end
-    return reduce(hcat, B)
+    return mat
 end
 
-function calculate_spread(matrix)
+function calculate_spread(matrix, squared_steps)
     spread = 0.0
     for i in 2:size(matrix, 2)
-        spread += sqrt(sum(abs2.(matrix[:, i] - matrix[:, i - 1])))
+        for u in axes(matrix, 1)
+            squared_steps[u] = abs2(matrix[u, i] - matrix[u, i - 1])
+        end
+        spread += sqrt(sum(squared_steps))
     end
     return spread
 end
@@ -128,17 +127,31 @@ function sample_matrices(
         p_range, p_steps, rng; num_trajectory = 10,
         total_num_trajectory = 5 * num_trajectory, len_design_mat = 10
     )
-    matrix_array = []
     if total_num_trajectory < num_trajectory
         error("total_num_trajectory should be greater than num_trajectory preferably atleast 3-4 times higher")
     end
+    if total_num_trajectory < 1
+        throw(ArgumentError("reducing over an empty collection is not allowed; consider supplying `init` to the reducer"))
+    end
+    grids = [
+        range(p_range[i][1], stop = p_range[i][2], length = p_steps[i])
+            for i in 1:length(p_range)
+    ]
+    indices = Vector{Int}(undef, length(p_steps))
+    all_idxs = Matrix{Int}(undef, length(p_range), len_design_mat)
+    squared_steps = Vector{Float64}(undef, length(p_range))
+    matrix_array = Vector{MatSpread{Matrix{Float64}, Float64}}(undef, total_num_trajectory)
     for i in 1:total_num_trajectory
-        mat = generate_design_matrix(p_range, p_steps, rng; len_design_mat = len_design_mat)
-        spread = calculate_spread(mat)
-        push!(matrix_array, MatSpread(mat, spread))
+        mat = Matrix{Float64}(undef, size(all_idxs))
+        generate_design_matrix!(mat, grids, p_steps, rng, indices, all_idxs)
+        if len_design_mat == 0
+            throw(ArgumentError("reducing over an empty collection is not allowed; consider supplying `init` to the reducer"))
+        end
+        matrix_array[i] = MatSpread(mat, calculate_spread(mat, squared_steps))
     end
     sort!(matrix_array, by = x -> x.spread, rev = true)
-    matrices = [i.mat for i in matrix_array[1:num_trajectory]]
+    matrices = [matrix_array[i].mat for i in 1:num_trajectory]
+    isempty(matrices) && throw(ArgumentError("reducing over an empty collection is not allowed; consider supplying `init` to the reducer"))
     return reduce(hcat, matrices)
 end
 

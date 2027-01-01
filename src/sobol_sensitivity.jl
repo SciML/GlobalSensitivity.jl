@@ -153,8 +153,11 @@ function fuse_designs(A, B; second_order = false)
     return hcat(A, B, reduce(hcat, Aᵦ))
 end
 
+_evaluate_sobol_model(f::F, points) where {F} =
+    [f(points[:, i]) for i in 1:size(points, 2)]
+
 function gsa(
-        f, method::Sobol, A::AbstractMatrix{TA}, B::AbstractMatrix;
+        @nospecialize(f), method::Sobol, A::AbstractMatrix{TA}, B::AbstractMatrix;
         batch = false, Ei_estimator = :Jansen1999,
         distributed::Val{SHARED_ARRAY} = Val(false),
         kwargs...
@@ -191,7 +194,7 @@ function gsa(
             Val(multioutput)
         )
     else
-        _y = [f(all_points[:, i]) for i in 1:size(all_points, 2)]
+        _y = _evaluate_sobol_model(f, all_points)
         multioutput = !(eltype(_y) <: Number)
         if eltype(_y) <: RecursiveArrayTools.AbstractVectorOfArray
             y_size = size(_y[1])

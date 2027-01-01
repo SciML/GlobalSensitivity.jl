@@ -201,6 +201,21 @@ m = gsa(
 )
 @test m isa GlobalSensitivity.SobolResult
 
+@testset "Sobol non-batch callback evaluation" begin
+    points = Float32[1 2; 3 4]
+    function mutate_input(x::Vector{Float32})
+        x[1] += x[2]
+        return x[1]
+    end
+    @test (@inferred GlobalSensitivity._evaluate_sobol_model(mutate_input, points)) ==
+        Float32[4, 6]
+    @test points == Float32[1 2; 3 4]
+    @test isempty(GlobalSensitivity._evaluate_sobol_model(mutate_input, points[:, 1:0]))
+    @test_throws DomainError GlobalSensitivity._evaluate_sobol_model(
+        x -> throw(DomainError(x)), points
+    )
+end
+
 @testset "Sobol non-finite filtering and extended result" begin
     # Backwards-compatible constructors
     res_6arg = GlobalSensitivity.SobolResult([0.5], nothing, nothing, nothing, [0.5], nothing)

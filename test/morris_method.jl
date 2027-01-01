@@ -1,6 +1,27 @@
 using GlobalSensitivity, Test, OrdinaryDiffEq
+using Random: rand
+using StableRNGs: StableRNG
 
 @info "Morris Method"
+
+@testset "Morris trajectory sampling" begin
+    for T in (Float32, Float64, BigFloat)
+        bounds = [(zero(T), one(T))]
+        rng = StableRNG(1)
+        design = @inferred GlobalSensitivity.sample_matrices(
+            bounds, [3], rng; num_trajectory = 2, total_num_trajectory = 4,
+            len_design_mat = 3
+        )
+        @test isequal(design, [0.5 0.0 0.5 0.5 1.0 0.5])
+        @test rand(rng, UInt64) == 0xc8a67b0e14a7d43a
+    end
+    @test_throws ArgumentError GlobalSensitivity.sample_matrices(
+        [(0.0, 1.0)], [3], StableRNG(1); num_trajectory = 0, total_num_trajectory = 0
+    )
+    @test_throws ErrorException GlobalSensitivity.sample_matrices(
+        [(0.0, 1.0)], [3], StableRNG(1); num_trajectory = 2, total_num_trajectory = 1
+    )
+end
 
 A = reshape([1, 0, 2, 3], 2, 2)
 function f_morris(p)

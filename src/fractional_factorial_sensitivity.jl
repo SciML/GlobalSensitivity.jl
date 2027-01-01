@@ -33,20 +33,6 @@ Code based on the theory presetned in:
 Saltelli, A. (2008). Global sensitivity analysis: The primer. Chichester: Wiley, pp. 71-76.
 """
 
-function _recursive_hadamard(k::Integer)
-    """
-    Generate a hadamard matrix via recursion.
-    """
-    # base case
-    if k == 2
-        return [1 1; 1 -1]
-    else
-        h = _recursive_hadamard(k ÷ 2)
-    end
-
-    return hcat(vcat(h, h), vcat(h, -h))
-end
-
 function _expanding_window_hadamard(k::Integer)
     """
     Generate hadamard matrix of size k using expanding window approach.
