@@ -55,26 +55,26 @@ result_neuralode = Optimization.solve(optprob,
     callback = callback,
     maxiters = 300)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">retcode: Default
 u: 54-element Vector{Float32}:
-  1.8646295
-  0.7749474
- -2.2883236
-  1.1334709
- -0.3338139
-  0.2963819
-  1.5526847
- -3.4880693
- -2.6190188
- -0.19284663
+  1.9536046
+  0.77112293
+ -0.10449148
+ -1.842658
+ -2.4427006
+ -1.9051085
+ -1.0571963
+  1.4055232
+ -3.1157835
+ -0.24211802
   ⋮
- -1.6168216
- -0.2903517
- -1.6383758
- -1.3074756
-  1.6492337
-  0.99076277
- -0.7326936
- -0.52744865
-  0.055527773</code></pre><p>Now we will use the Shapley method to understand the impact of each parameter on the resultant of the cost function. We will use the <code>Shapley</code> function from <code>GlobalSensitivity</code> to compute the so called Shapley Effects. We will first have to define some distributions for the parameters. We will use the standard <code>Normal</code> distribution for all the parameters.</p><p>First let&#39;s assume no correlation between the parameters. Hence the covariance matrix is passed as the identity matrix.</p><pre><code class="language-julia hljs">d = length(θ)
+ -1.6671202
+  1.4871777
+  1.3513719
+  0.67276424
+  0.20065543
+  1.157121
+ -1.3047273
+ -0.69768625
+ -0.3881364</code></pre><p>Now we will use the Shapley method to understand the impact of each parameter on the resultant of the cost function. We will use the <code>Shapley</code> function from <code>GlobalSensitivity</code> to compute the so called Shapley Effects. We will first have to define some distributions for the parameters. We will use the standard <code>Normal</code> distribution for all the parameters.</p><p>First let&#39;s assume no correlation between the parameters. Hence the covariance matrix is passed as the identity matrix.</p><pre><code class="language-julia hljs">d = length(θ)
 mu = zeros(Float32, d)
 #covariance matrix for the copula
 Covmat = Matrix(1.0f0 * I, d, d)
@@ -97,7 +97,7 @@ end
 
 shapley_effects = gsa(
     batched_loss_n_ode, Shapley(; n_perms = 100, n_var = 100, n_outer = 10),
-    input_distribution, batch = true)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">GlobalSensitivity.ShapleyResult{Vector{Float64}, Vector{Float64}}([0.2652697164745122, 0.3358247310060196, 0.11058573823991413, -0.15946689181837154, -0.06762222582765083, 0.10471330479072645, 0.19477277947369565, 0.22695158635142948, 0.03462144235710744, -0.05953520791828354  …  0.09469129725167096, -0.04205023578640079, -0.333133443368725, 0.15940675326473477, 0.2679111189152819, 0.06851283890968962, 0.004678160480599798, 0.09993447793495673, 0.178386993779485, -0.03945138696211812], [1.0784314937761248, 1.0468965623163542, 1.086005019014296, 0.6935211972503516, 0.9219400912332129, 1.154374666560527, 1.125422855219874, 1.2839236649732253, 1.0079909368648963, 0.8941656341946368  …  0.9417249849443196, 0.857541182190132, 0.8986642185454986, 1.025630024134361, 1.1503211626064136, 1.0427627456022759, 1.0986230911731012, 0.9504312160834543, 1.0392186060443656, 1.1066195496116973], [-1.8484560113266926, -1.7160925311340345, -2.017984099028106, -1.5187684384290605, -1.874624804644748, -2.1578610416679065, -2.0110560167572573, -2.289538796996092, -1.9410407938980891, -1.8120998509397717  …  -1.7510896732391954, -1.7228309528790595, -2.0945153117179025, -1.8508280940386128, -1.9867183597932887, -1.975302142470771, -2.1486230982186787, -1.7629107055886137, -1.8584814740674713, -2.2084257042010447], [2.378995444275717, 2.387741993146074, 2.239155575507934, 1.1998346547923175, 1.7393803529894463, 2.367287651249359, 2.400601575704649, 2.7434419696989507, 2.010283678612304, 1.6930294351032045  …  1.9404722677425372, 1.638730481306258, 1.4282484249804523, 2.1696416005680823, 2.5225405976238524, 2.11232782029015, 2.157979419179878, 1.9627796614585271, 2.2152554616264415, 2.1295229302768086])</code></pre><pre><code class="language-julia hljs">barplot(
+    input_distribution, batch = true)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">GlobalSensitivity.ShapleyResult{Vector{Float64}, Vector{Float64}}([-0.006422241826688897, 0.06959831541464898, 0.08544237045588217, 0.03659055377524771, -0.02486251870125993, -0.11388809930756086, -0.09819015740988145, 0.017663110686058567, -0.0590537732128309, 0.09434924034391651  …  -0.10247735570130724, -0.02896877702982212, -0.04430996142933857, 0.15292821289586558, 0.07380100090166347, 0.016434856917018147, 0.028232436264481613, -0.007295952414139799, 0.19977668402439178, -0.00504774991834677], [0.6405026212262522, 0.6335151324469358, 0.4621577768771555, 0.5531948403772816, 0.5630073693893219, 0.5964880194732949, 0.496672886222732, 0.7039338020909923, 0.5746606576606424, 0.5295402824084172  …  0.5932575985086149, 0.5378338206332036, 0.5697783930487397, 0.5604651185635238, 0.7748932832284625, 0.6905457792056147, 0.5600253560994413, 0.5978536579358492, 0.6314758855463147, 0.5682632409772023], [-1.2618073794301432, -1.1720913441813452, -0.8203868722233425, -1.0476713333642242, -1.1283569627043308, -1.2830046174752188, -1.071669014406436, -1.3620471414122863, -1.1853886622276901, -0.9435497131765811  …  -1.2652622487781924, -1.0831230654709012, -1.1610756118048682, -0.945583419488641, -1.4449898342261231, -1.3370348703259867, -1.0694172616904232, -1.1790891219684043, -1.037916051646385, -1.1188437022336633], [1.2489628957767656, 1.311287975010643, 0.9912716131351069, 1.1208524409147198, 1.078631925301811, 1.055228418860097, 0.8752886995866732, 1.3973733627844034, 1.0672811158020283, 1.1322481938644142  …  1.060307537375578, 1.025185511411257, 1.0724556889461911, 1.251439845280372, 1.59259183602945, 1.3699045841600228, 1.1258821342193865, 1.1644972171401247, 1.4374694196951685, 1.1087482023969697])</code></pre><pre><code class="language-julia hljs">barplot(
     1:54, shapley_effects.shapley_effects;
     color = :green,
     figure = (; size = (600, 400)),
@@ -108,7 +108,7 @@ shapley_effects = gsa(
         ylabel = &quot;Shapley Indices&quot;,
         limits = (nothing, (0.0, 0.2))
     )
-)</code></pre><img src="99dc50ca.png" alt="Example block output" width="600" height="400"/><p>Now let&#39;s assume some correlation between the parameters. We will use a correlation of 0.09 between all the parameters.</p><pre><code class="language-julia hljs">Corrmat = fill(0.09f0, d, d)
+)</code></pre><img src="6dbf78e6.png" alt="Example block output" width="600" height="400"/><p>Now let&#39;s assume some correlation between the parameters. We will use a correlation of 0.09 between all the parameters.</p><pre><code class="language-julia hljs">Corrmat = fill(0.09f0, d, d)
 for i in 1:d
     Corrmat[i, i] = 1.0f0
 end
@@ -118,7 +118,7 @@ copula = GaussianCopula(Corrmat)
 input_distribution = SklarDist(copula, marginals)
 shapley_effects = gsa(
     batched_loss_n_ode, Shapley(; n_perms = 100, n_var = 100, n_outer = 100),
-    input_distribution, batch = true)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">GlobalSensitivity.ShapleyResult{Vector{Float64}, Vector{Float64}}([0.034604856437438075, 0.14791257227880156, -0.02342239516979055, -0.01297332464932494, 0.048464637881550664, -0.07868275609851673, -0.025229933603048288, 0.035760033552064904, 0.04874448975665003, -0.055621417414951226  …  0.02927338464298696, -0.025785223105954498, 0.0011448976829767173, 0.12367484038366325, -0.006139484598617774, -0.017716689119224655, -0.023231599818646257, -0.0018079398088272965, 0.04124971993667345, 0.06090192849963513], [0.30404973001245034, 0.28061926141604027, 0.3344178581553872, 0.40292331289258015, 0.3103552572804427, 0.28042953290055667, 0.2685880777702588, 0.31734211964788883, 0.2740553312763707, 0.3144683190219044  …  0.2608349897125169, 0.29139434234315753, 0.32555186294522237, 0.4372039035422986, 0.2945832492507666, 0.2889320736212427, 0.3094130779626416, 0.3090310802665743, 0.31921045872202947, 0.29923821427815805], [-0.5613326143869646, -0.40210118009663737, -0.6788813971543495, -0.8027030179187821, -0.5598316663881171, -0.6283246405836078, -0.5516625660327554, -0.5862305209577972, -0.48840395954503657, -0.6719793226978839  …  -0.4819631951935462, -0.5969181340985433, -0.6369367536896591, -0.733244810559242, -0.5835226531301204, -0.5840235534168603, -0.6296812326254239, -0.6075088571313129, -0.5844027791585042, -0.5256049714855546], [0.6305423272618407, 0.6979263246542404, 0.6320366068147685, 0.7767563686201321, 0.6567609421512184, 0.4709591283865744, 0.5012026988266589, 0.657750588061927, 0.5858929390583366, 0.5607364878679815  …  0.5405099644795202, 0.5453476878866342, 0.6392265490556126, 0.9805944913265685, 0.5712436839328848, 0.548590175178411, 0.5832180329881312, 0.6038929775136582, 0.6669022190318512, 0.647408828484825])</code></pre><pre><code class="language-julia hljs">barplot(
+    input_distribution, batch = true)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">GlobalSensitivity.ShapleyResult{Vector{Float64}, Vector{Float64}}([0.1343537779713521, 0.07876853932982039, 0.04546339534310773, 0.017828986555245945, -0.0334525804068106, 0.036630373758264716, 0.06722732382674437, -0.009673205161835282, -0.007886507077492421, 0.009568513615575145  …  0.023592937482780407, -0.010379763511089005, 0.02494942522827472, 0.05694658134067266, 0.03240821726091784, 0.050684334465220686, 0.04476197586882288, 0.027932760711479123, -0.011915737092318454, 0.040528620558170456], [0.28078410790669184, 0.2546598559588183, 0.27867314851123803, 0.29850510074284964, 0.23915805466885864, 0.29131299844485126, 0.28019658721721574, 0.28569984715781566, 0.20610569990315117, 0.2843528284042466  …  0.2533257164929771, 0.26816816352022715, 0.25498937410696476, 0.2747693218581506, 0.28786145499275356, 0.29649717196257075, 0.30423121599956043, 0.2380607572835858, 0.2925533950072291, 0.2884779872930723], [-0.4159830735257639, -0.4203647783494635, -0.5007359757389188, -0.5672410109007394, -0.5022023675577736, -0.5343431031936438, -0.4819579871189985, -0.5696449055911539, -0.4118536788876687, -0.5477630300567482  …  -0.47292546684345466, -0.5359893640107343, -0.47482974802137623, -0.48160128950130254, -0.5318002345248791, -0.530450122581418, -0.5515312074903155, -0.4386663235643491, -0.5853203913064874, -0.5248882345362512], [0.684690629468468, 0.5779018570091042, 0.5916627664251343, 0.6028989840112312, 0.43529720674415234, 0.6076038507101732, 0.6164126347724872, 0.5502984952674834, 0.39608066473268383, 0.5669000572878984  …  0.5201113418090155, 0.5152298369885562, 0.5247285984779256, 0.5954944521826478, 0.5966166690467147, 0.6318187915118594, 0.6410551592279613, 0.4945318449873073, 0.5614889171218506, 0.605945475652592])</code></pre><pre><code class="language-julia hljs">barplot(
     1:54, shapley_effects.shapley_effects;
     color = :green,
     figure = (; size = (600, 400)),
@@ -129,4 +129,4 @@ shapley_effects = gsa(
         ylabel = &quot;Shapley Indices&quot;,
         limits = (nothing, (0.0, 0.2))
     )
-)</code></pre><img src="db2f665d.png" alt="Example block output" width="600" height="400"/></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../juliacon21/">« Global Sensitivity Analysis of the Lotka-Volterra model</a><a class="docs-footer-nextpage" href="../../methods/morris/">Morris Method »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Saturday 2 January 2027 08:29">Saturday 2 January 2027</span>. Using Julia version 1.13.6.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
+)</code></pre><img src="9018a3e2.png" alt="Example block output" width="600" height="400"/></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../juliacon21/">« Global Sensitivity Analysis of the Lotka-Volterra model</a><a class="docs-footer-nextpage" href="../../methods/morris/">Morris Method »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Saturday 2 January 2027 14:30">Saturday 2 January 2027</span>. Using Julia version 1.13.6.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
