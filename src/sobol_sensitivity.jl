@@ -153,6 +153,10 @@ function fuse_designs(A, B; second_order = false)
     return hcat(A, B, reduce(hcat, Aᵦ))
 end
 
+# Reducing a singleton with hcat copies the entire fused design.
+_combine_sobol_designs(designs) =
+    length(designs) == 1 ? only(designs) : reduce(hcat, designs)
+
 _evaluate_sobol_model(f::F, points) where {F} =
     [f(points[:, i]) for i in 1:size(points, 2)]
 
@@ -178,13 +182,10 @@ function gsa(
     for i in 1:nboot
         Bnb[i] = B[:, (n * (i - 1) + 1):(n * (i))]
     end
-    all_points = mapreduce(
-        (args...) -> fuse_designs(
-            args...;
-            second_order = 2 in method.order
-        ),
-        hcat, Anb, Bnb
+    designs = map(
+        (a, b) -> fuse_designs(a, b; second_order = 2 in method.order), Anb, Bnb
     )
+    all_points = _combine_sobol_designs(designs)
     return if batch
         all_y = f(all_points)
         multioutput = all_y isa AbstractMatrix
